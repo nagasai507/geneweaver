@@ -107,3 +107,99 @@ def test_custom_pam_scanning():
     assert len(results) == 1
     assert results[0]["strand"] == "+"
     assert results[0]["pam"] == "TTT"
+
+
+from src.biological.pam import filter_pam_sites
+
+
+def test_filter_pam_sites_exact_match():
+    sequence = "A" * 20 + "AGG"
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="A" * 20,
+    )
+
+    assert len(results) == 1
+    assert results[0]["mismatches"] == 0
+    assert results[0]["strand"] == "+"
+
+
+def test_filter_pam_sites_within_mismatch_limit():
+    sequence = "A" * 19 + "C" + "AGG"
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="A" * 20,
+        max_mismatches=1,
+    )
+
+    assert len(results) == 1
+    assert results[0]["mismatches"] == 1
+
+
+def test_filter_pam_sites_exceeds_mismatch_limit():
+    sequence = "A" * 18 + "CC" + "AGG"
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="A" * 20,
+        max_mismatches=1,
+    )
+
+    assert results == []
+
+
+def test_filter_pam_sites_reverse_strand():
+    sequence = "CCA" + "A" * 20
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="T" * 20,
+    )
+
+    assert len(results) == 1
+    assert results[0]["strand"] == "-"
+    assert results[0]["mismatches"] == 0
+
+
+def test_filter_pam_sites_accepts_rna_guide():
+    sequence = "T" * 20 + "AGG"
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="U" * 20,
+    )
+
+    assert len(results) == 1
+
+
+def test_filter_pam_sites_rejects_wrong_guide_length():
+    import pytest
+
+    with pytest.raises(ValueError):
+        filter_pam_sites(
+            "A" * 20 + "AGG",
+            guide_sequence="A" * 19,
+        )
+
+
+def test_filter_pam_sites_rejects_invalid_guide():
+    import pytest
+
+    with pytest.raises(ValueError):
+        filter_pam_sites(
+            "A" * 20 + "AGG",
+            guide_sequence="A" * 19 + "X",
+        )
+
+
+def test_filter_pam_sites_rejects_negative_mismatch_limit():
+    import pytest
+
+    with pytest.raises(ValueError):
+        filter_pam_sites(
+            "A" * 20 + "AGG",
+            guide_sequence="A" * 20,
+            max_mismatches=-1,
+        )

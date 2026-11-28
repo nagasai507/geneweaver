@@ -117,3 +117,61 @@ def find_pam_sites(sequence, pam_pattern="NGG", protospacer_length=20):
             })
 
     return sorted(results, key=lambda site: site["start"])
+
+
+def filter_pam_sites(
+    sequence,
+    guide_sequence,
+    pam_pattern="NGG",
+    protospacer_length=20,
+    max_mismatches=2,
+):
+    """
+    Filter PAM sites based on guide RNA sequence similarity.
+
+    Guide sequence is provided in 5' to 3' orientation.
+    RNA base U is converted to DNA base T for comparison.
+    """
+    if not isinstance(guide_sequence, str):
+        raise ValueError("Guide sequence must be a string")
+
+    guide_sequence = guide_sequence.upper().replace("U", "T")
+
+    if set(guide_sequence) - set("ATGCN"):
+        raise ValueError("Invalid guide sequence")
+
+    if len(guide_sequence) != protospacer_length:
+        raise ValueError(
+            f"Guide sequence must contain exactly {protospacer_length} bases"
+        )
+
+    if (
+        not isinstance(max_mismatches, int)
+        or isinstance(max_mismatches, bool)
+        or max_mismatches < 0
+    ):
+        raise ValueError("Maximum mismatches must be a non-negative integer")
+
+    sites = find_pam_sites(
+        sequence,
+        pam_pattern=pam_pattern,
+        protospacer_length=protospacer_length,
+    )
+
+    filtered_sites = []
+
+    for site in sites:
+        mismatches = sum(
+            base1 != base2
+            for base1, base2 in zip(
+                guide_sequence,
+                site["protospacer"],
+            )
+        )
+
+        if mismatches <= max_mismatches:
+            result = site.copy()
+            result["mismatches"] = mismatches
+            filtered_sites.append(result)
+
+    return filtered_sites
