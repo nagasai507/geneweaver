@@ -107,3 +107,46 @@ def test_custom_pam_scanning():
     assert len(results) == 1
     assert results[0]["strand"] == "+"
     assert results[0]["pam"] == "TTT"
+def test_full_iupac_pam_pattern_support():
+    assert is_valid_pam("AAG", "RAG") is True
+    assert is_valid_pam("GAG", "RAG") is True
+    assert is_valid_pam("CAG", "RAG") is False
+
+
+def test_unknown_genomic_base_is_not_valid_pam():
+    assert is_valid_pam("NAG", "RAG") is False
+    assert is_valid_pam("NGG", "NGG") is False
+
+
+def test_iupac_reverse_complement():
+    assert reverse_complement("R") == "Y"
+    assert reverse_complement("Y") == "R"
+    assert reverse_complement("S") == "S"
+    assert reverse_complement("W") == "W"
+
+
+def test_reverse_strand_custom_iupac_pam():
+    guide = "ATGCGTACGTAGCTAGCTAG"
+    sequence = "CTC" + reverse_complement(guide)
+
+    results = find_pam_sites(
+        sequence,
+        pam_pattern="RAG",
+        protospacer_length=20,
+    )
+
+    reverse_results = [
+        site for site in results if site["strand"] == "-"
+    ]
+
+    assert len(reverse_results) == 1
+    assert reverse_results[0]["protospacer"] == guide
+    assert reverse_results[0]["pam"] == "GAG"
+
+
+def test_unknown_base_does_not_create_confirmed_ngg_site():
+    sequence = "A" * 20 + "NGG"
+
+    results = find_pam_sites(sequence, pam_pattern="NGG")
+
+    assert results == []
