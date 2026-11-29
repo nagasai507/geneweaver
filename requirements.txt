@@ -2,6 +2,3 @@ biopython
 numpy
 pandas
 pytest
-numba
-dask[distributed]
-numba-cuda[cu13]
