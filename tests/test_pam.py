@@ -203,3 +203,55 @@ def test_filter_pam_sites_rejects_negative_mismatch_limit():
             guide_sequence="A" * 20,
             max_mismatches=-1,
         )
+
+
+def test_filter_pam_sites_returns_similarity_score():
+    sequence = "A" * 20 + "AGG"
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="A" * 20,
+    )
+
+    assert len(results) == 1
+    assert results[0]["similarity_score"] == 100.0
+
+
+def test_filter_pam_sites_similarity_score_with_mismatch():
+    sequence = "A" * 19 + "C" + "AGG"
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="A" * 20,
+        max_mismatches=1,
+    )
+
+    assert len(results) == 1
+    assert 0 <= results[0]["similarity_score"] < 100
+    assert results[0]["mismatches"] == 1
+
+
+def test_filter_pam_sites_with_ambiguous_guide_base():
+    sequence = "A" * 20 + "AGG"
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="A" * 19 + "N",
+        max_mismatches=1,
+    )
+
+    assert len(results) == 1
+    assert results[0]["similarity_score"] is None
+
+
+def test_filter_pam_sites_with_custom_protospacer_length():
+    sequence = "A" * 19 + "AGG"
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="A" * 19,
+        protospacer_length=19,
+    )
+
+    assert len(results) == 1
+    assert results[0]["similarity_score"] is None

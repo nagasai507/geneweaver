@@ -1,3 +1,5 @@
+from src.biological.scoring import calculate_position_weighted_score
+
 IUPAC_BASES = {
     "A": set("A"),
     "T": set("T"),
@@ -172,6 +174,18 @@ def filter_pam_sites(
         if mismatches <= max_mismatches:
             result = site.copy()
             result["mismatches"] = mismatches
+            if (
+                len(guide_sequence) == 20
+                and len(site["protospacer"]) == 20
+                and set(guide_sequence).issubset(set("ATGC"))
+                and set(site["protospacer"]).issubset(set("ATGC"))
+            ):
+                result["similarity_score"] = calculate_position_weighted_score(
+                    guide_sequence,
+                    site["protospacer"],
+                )
+            else:
+                result["similarity_score"] = None
             filtered_sites.append(result)
 
     return filtered_sites
