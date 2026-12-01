@@ -1,8 +1,17 @@
+
 import pytest
 
-from src.biological.pam import reverse_complement, find_pam_sites
-from src.biological.pam import is_valid_pam
+from src.biological.pam import (
+    reverse_complement,
+    find_pam_sites,
+    is_valid_pam,
+    filter_pam_sites,
+)
 
+
+# --------------------------------------------------
+# Basic PAM validation tests
+# --------------------------------------------------
 
 def test_valid_ngg_pam():
     assert is_valid_pam("AGG") is True
@@ -43,9 +52,22 @@ def test_non_string_input():
         is_valid_pam(123)
 
 
+# --------------------------------------------------
+# Reverse complement tests
+# --------------------------------------------------
+
 def test_reverse_complement():
     assert reverse_complement("ATGC") == "GCAT"
 
+
+def test_reverse_complement_invalid_base():
+    with pytest.raises(ValueError):
+        reverse_complement("ATGX")
+
+
+# --------------------------------------------------
+# PAM site detection tests
+# --------------------------------------------------
 
 def test_forward_strand_detection():
     sequence = "A" * 20 + "AGG"
@@ -79,11 +101,6 @@ def test_no_pam_found():
     assert results == []
 
 
-def test_reverse_complement_invalid_base():
-    with pytest.raises(ValueError):
-        reverse_complement("ATGX")
-
-
 def test_find_pam_invalid_dna():
     with pytest.raises(ValueError):
         find_pam_sites("ATGCXYZ")
@@ -107,6 +124,12 @@ def test_custom_pam_scanning():
     assert len(results) == 1
     assert results[0]["strand"] == "+"
     assert results[0]["pam"] == "TTT"
+
+
+# --------------------------------------------------
+# IUPAC PAM pattern tests
+# --------------------------------------------------
+
 def test_full_iupac_pam_pattern_support():
     assert is_valid_pam("AAG", "RAG") is True
     assert is_valid_pam("GAG", "RAG") is True
@@ -150,3 +173,123 @@ def test_unknown_base_does_not_create_confirmed_ngg_site():
     results = find_pam_sites(sequence, pam_pattern="NGG")
 
     assert results == []
+
+
+# --------------------------------------------------
+# PAM filtering and biological scoring tests
+# --------------------------------------------------
+
+def test_filter_pam_sites_exceeds_mismatch_limit():
+    sequence = "A" * 18 + "CC" + "AGG"
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="A" * 20,
+        max_mismatches=1,
+    )
+
+    assert results == []
+
+
+def test_filter_pam_sites_reverse_strand():
+    sequence = "CCA" + "A" * 20
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="T" * 20,
+    )
+
+    assert len(results) == 1
+    assert results[0]["strand"] == "-"
+    assert results[0]["mismatches"] == 0
+
+
+def test_filter_pam_sites_accepts_rna_guide():
+    sequence = "T" * 20 + "AGG"
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="U" * 20,
+    )
+
+    assert len(results) == 1
+
+
+def test_filter_pam_sites_rejects_wrong_guide_length():
+    with pytest.raises(ValueError):
+        filter_pam_sites(
+            "A" * 20 + "AGG",
+            guide_sequence="A" * 19,
+        )
+
+
+def test_filter_pam_sites_rejects_invalid_guide():
+    with pytest.raises(ValueError):
+        filter_pam_sites(
+            "A" * 20 + "AGG",
+            guide_sequence="A" * 19 + "X",
+        )
+
+
+def test_filter_pam_sites_rejects_negative_mismatch_limit():
+    with pytest.raises(ValueError):
+        filter_pam_sites(
+            "A" * 20 + "AGG",
+            guide_sequence="A" * 20,
+            max_mismatches=-1,
+        )
+
+
+def test_filter_pam_sites_returns_similarity_score():
+    sequence = "A" * 20 + "AGG"
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="A" * 20,
+    )
+
+    assert len(results) == 1
+    assert results[0]["similarity_score"] == 100.0
+    assert results[0]["biological_risk"] == "HIGH"
+
+
+def test_filter_pam_sites_similarity_score_with_mismatch():
+    sequence = "A" * 19 + "C" + "AGG"
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="A" * 20,
+        max_mismatches=1,
+    )
+
+    assert len(results) == 1
+    assert 0 <= results[0]["similarity_score"] < 100
+    assert results[0]["mismatches"] == 1
+    assert results[0]["biological_risk"] == "MEDIUM"
+
+
+def test_filter_pam_sites_with_ambiguous_guide_base():
+    sequence = "A" * 20 + "AGG"
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="A" * 19 + "N",
+        max_mismatches=1,
+    )
+
+    assert len(results) == 1
+    assert results[0]["similarity_score"] is None
+    assert results[0]["biological_risk"] == "UNKNOWN"
+
+
+def test_filter_pam_sites_with_custom_protospacer_length():
+    sequence = "A" * 19 + "AGG"
+
+    results = filter_pam_sites(
+        sequence,
+        guide_sequence="A" * 19,
+        protospacer_length=19,
+    )
+
+    assert len(results) == 1
+    assert results[0]["similarity_score"] is None

@@ -1,4 +1,10 @@
 
+from src.biological.scoring import (
+    calculate_position_weighted_score,
+    classify_biological_risk,
+)
+
+
 # Standard IUPAC nucleotide codes.
 # N is a wildcard in a PAM pattern, but never a confirmed genomic base.
 IUPAC_BASES = {
@@ -58,7 +64,6 @@ def is_valid_pam(pam_sequence, pam_pattern="NGG"):
     if len(pam_sequence) != len(pam_pattern):
         return False
 
-    # A reference PAM must contain definite bases, not ambiguity symbols.
     if set(pam_sequence) - set("ATGC"):
         return False
 
@@ -156,3 +161,79 @@ def find_pam_sites(sequence, pam_pattern="NGG", protospacer_length=20):
             })
 
     return sorted(results, key=lambda site: site["start"])
+
+
+def filter_pam_sites(
+    sequence,
+    guide_sequence,
+    pam_pattern="NGG",
+    protospacer_length=20,
+    max_mismatches=2,
+):
+    """
+    Filter PAM sites based on guide RNA sequence similarity.
+
+    Guide sequence is provided in 5' to 3' orientation.
+    RNA base U is converted to DNA base T for comparison.
+    """
+    if not isinstance(guide_sequence, str):
+        raise ValueError("Guide sequence must be a string")
+
+    guide_sequence = guide_sequence.upper().replace("U", "T")
+
+    if set(guide_sequence) - set("ATGCN"):
+        raise ValueError("Invalid guide sequence")
+
+    if len(guide_sequence) != protospacer_length:
+        raise ValueError(
+            f"Guide sequence must contain exactly {protospacer_length} bases"
+        )
+
+    if (
+        not isinstance(max_mismatches, int)
+        or isinstance(max_mismatches, bool)
+        or max_mismatches < 0
+    ):
+        raise ValueError("Maximum mismatches must be a non-negative integer")
+
+    sites = find_pam_sites(
+        sequence,
+        pam_pattern=pam_pattern,
+        protospacer_length=protospacer_length,
+    )
+
+    filtered_sites = []
+
+    for site in sites:
+        mismatches = sum(
+            base1 != base2
+            for base1, base2 in zip(
+                guide_sequence,
+                site["protospacer"],
+            )
+        )
+
+        if mismatches <= max_mismatches:
+            result = site.copy()
+            result["mismatches"] = mismatches
+
+            if (
+                len(guide_sequence) == 20
+                and len(site["protospacer"]) == 20
+                and set(guide_sequence).issubset(set("ATGC"))
+                and set(site["protospacer"]).issubset(set("ATGC"))
+            ):
+                result["similarity_score"] = calculate_position_weighted_score(
+                    guide_sequence,
+                    site["protospacer"],
+                )
+            else:
+                result["similarity_score"] = None
+
+            result["biological_risk"] = classify_biological_risk(
+                result["similarity_score"]
+            )
+
+            filtered_sites.append(result)
+
+    return filtered_sites
