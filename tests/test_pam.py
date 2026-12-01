@@ -123,6 +123,7 @@ def test_filter_pam_sites_exact_match():
     assert len(results) == 1
     assert results[0]["mismatches"] == 0
     assert results[0]["strand"] == "+"
+    assert results[0]["biological_risk"] == "HIGH"
 
 
 def test_filter_pam_sites_within_mismatch_limit():
@@ -229,6 +230,7 @@ def test_filter_pam_sites_similarity_score_with_mismatch():
     assert len(results) == 1
     assert 0 <= results[0]["similarity_score"] < 100
     assert results[0]["mismatches"] == 1
+    assert results[0]["biological_risk"] == "MEDIUM"
 
 
 def test_filter_pam_sites_with_ambiguous_guide_base():
@@ -242,6 +244,7 @@ def test_filter_pam_sites_with_ambiguous_guide_base():
 
     assert len(results) == 1
     assert results[0]["similarity_score"] is None
+    assert results[0]["biological_risk"] == "UNKNOWN"
 
 
 def test_filter_pam_sites_with_custom_protospacer_length():

@@ -88,3 +88,50 @@ def test_rejects_zero_weight():
             GUIDE,
             position_weights=weights,
         )
+
+
+
+from src.biological.scoring import classify_biological_risk
+
+
+@pytest.mark.parametrize(
+    "score, expected",
+    [
+        (100, "HIGH"),
+        (95, "HIGH"),
+        (94.99, "MEDIUM"),
+        (90, "MEDIUM"),
+        (89.99, "LOW"),
+        (50, "LOW"),
+        (0, "LOW"),
+    ],
+)
+def test_biological_risk_classification(score, expected):
+    assert classify_biological_risk(score) == expected
+
+
+def test_missing_similarity_score_returns_unknown():
+    assert classify_biological_risk(None) == "UNKNOWN"
+
+
+def test_custom_risk_thresholds():
+    assert classify_biological_risk(
+        85,
+        high_threshold=90,
+        medium_threshold=80,
+    ) == "MEDIUM"
+
+
+@pytest.mark.parametrize("score", [-1, 101, float("nan"), float("inf"), True])
+def test_rejects_invalid_similarity_score(score):
+    with pytest.raises(ValueError):
+        classify_biological_risk(score)
+
+
+def test_rejects_invalid_threshold_order():
+    with pytest.raises(ValueError):
+        classify_biological_risk(
+            95,
+            high_threshold=85,
+            medium_threshold=90,
+        )

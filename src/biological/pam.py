@@ -1,4 +1,7 @@
-from src.biological.scoring import calculate_position_weighted_score
+from src.biological.scoring import (
+    calculate_position_weighted_score,
+    classify_biological_risk,
+)
 
 IUPAC_BASES = {
     "A": set("A"),
@@ -186,6 +189,11 @@ def filter_pam_sites(
                 )
             else:
                 result["similarity_score"] = None
+
+            result["biological_risk"] = classify_biological_risk(
+                result["similarity_score"]
+            )
+
             filtered_sites.append(result)
 
     return filtered_sites

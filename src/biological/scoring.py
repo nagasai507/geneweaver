@@ -60,7 +60,9 @@ def calculate_position_weighted_score(
             or not math.isfinite(weight)
             or weight <= 0
         ):
-            raise ValueError("All position weights must be positive finite numbers")
+            raise ValueError(
+                "All position weights must be positive finite numbers"
+            )
 
     total_weight = sum(position_weights)
 
@@ -75,3 +77,54 @@ def calculate_position_weighted_score(
     score = 100 * (1 - mismatch_penalty / total_weight)
 
     return round(max(0.0, min(100.0, score)), 2)
+
+
+def classify_biological_risk(
+    similarity_score,
+    high_threshold=95.0,
+    medium_threshold=90.0,
+):
+    """
+    Classify biological off-target risk using a similarity score.
+
+    HIGH: score >= high_threshold
+    MEDIUM: medium_threshold <= score < high_threshold
+    LOW: score < medium_threshold
+    UNKNOWN: similarity score is unavailable.
+
+    Thresholds are configurable project heuristics, not clinically
+    validated biological risk thresholds.
+    """
+    if similarity_score is None:
+        return "UNKNOWN"
+
+    if (
+        isinstance(similarity_score, bool)
+        or not isinstance(similarity_score, (int, float))
+        or not math.isfinite(similarity_score)
+        or not 0 <= similarity_score <= 100
+    ):
+        raise ValueError("Similarity score must be a finite number from 0 to 100")
+
+    if (
+        isinstance(high_threshold, bool)
+        or not isinstance(high_threshold, (int, float))
+        or not math.isfinite(high_threshold)
+        or isinstance(medium_threshold, bool)
+        or not isinstance(medium_threshold, (int, float))
+        or not math.isfinite(medium_threshold)
+    ):
+        raise ValueError("Risk thresholds must be finite numbers")
+
+    if not 0 <= medium_threshold < high_threshold <= 100:
+        raise ValueError(
+            "Thresholds must satisfy 0 <= medium_threshold < high_threshold <= 100"
+        )
+
+    if similarity_score >= high_threshold:
+        return "HIGH"
+
+    if similarity_score >= medium_threshold:
+        return "MEDIUM"
+
+    return "LOW"
