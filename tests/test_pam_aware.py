@@ -48,8 +48,9 @@ def test_reverse_strand_exact_match():
     assert results[0]["protospacer_end"] == 23
 
 
+
 def test_one_mismatch_in_protospacer():
-    altered = "C" + GUIDE[1:]
+    altered = GUIDE[:-1] + "C"
 
     sequences = [{
         "id": "Gene_C",
@@ -62,6 +63,7 @@ def test_one_mismatch_in_protospacer():
 
     assert len(results) == 1
     assert results[0]["mismatches"] == 1
+    assert results[0]["similarity_score"] == 93.33
     assert results[0]["risk"] == "MEDIUM"
 
 

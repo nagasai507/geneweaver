@@ -5,6 +5,10 @@ from src.alignment.validation import (
     validate_gene_records,
 )
 from src.biological.pam import find_pam_sites
+from src.biological.scoring import (
+    calculate_position_weighted_score,
+    classify_biological_risk,
+)
 
 
 def find_pam_aware_off_targets(
@@ -17,8 +21,8 @@ def find_pam_aware_off_targets(
     """
     Find PAM-compatible CRISPR off-target sites on both DNA strands.
 
-    Coordinates are zero-based and end-exclusive, relative to the
-    original reference DNA sequence.
+    Coordinates are zero-based and end-exclusive.
+    Similarity scoring is available for canonical 20-base sequences.
     """
 
     guide_sequence = validate_guide_sequence(guide_sequence)
@@ -61,6 +65,22 @@ def find_pam_aware_off_targets(
             if mismatches > max_mismatches:
                 continue
 
+            similarity_score = None
+
+            if (
+                protospacer_length == 20
+                and set(guide_sequence).issubset(set("ATGC"))
+                and set(target).issubset(set("ATGC"))
+            ):
+                similarity_score = calculate_position_weighted_score(
+                    guide_sequence,
+                    target,
+                )
+
+            biological_risk = classify_biological_risk(
+                similarity_score
+            )
+
             site_start = site["start"]
             site_end = site["end"]
 
@@ -88,11 +108,8 @@ def find_pam_aware_off_targets(
                 "target": target,
                 "pam": site["pam"],
                 "mismatches": mismatches,
-                "risk": (
-                    "HIGH" if mismatches == 0
-                    else "MEDIUM" if mismatches == 1
-                    else "LOW"
-                ),
+                "similarity_score": similarity_score,
+                "risk": biological_risk,
             })
 
     return sorted(
