@@ -1,17 +1,18 @@
 ﻿
 import time
 import statistics
-import time
 from pathlib import Path
-from benchmarks.benchmark import create_test_data
 
+from benchmarks.benchmark import create_test_data
 from numba import cuda
 
 from src.genomics.fasta_parser import parse_fasta
+
 from src.alignment.cpu_baseline import find_off_targets
 from src.alignment.numba_accelerated import find_off_targets_numba
 from src.alignment.cuda_accelerated import find_off_targets_cuda
 from src.alignment.dask_accelerated import find_off_targets_dask
+from src.alignment.pam_aware import find_pam_aware_off_targets
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -73,8 +74,6 @@ def run_engine(engine_name, function, sequences):
     )
 
     return results
-
-
 
 
 def compare_engines(sequences):
@@ -198,6 +197,98 @@ def compare_engines(sequences):
     print("All engine results identical: YES")
 
 
+def run_pam_aware_analysis(sequences):
+
+    print("\n========== PAM-AWARE ANALYSIS ==========")
+
+    guide_sequence = input(
+        "Enter 20-base guide sequence: "
+    ).strip().upper()
+
+    max_mismatches_input = input(
+        "Maximum mismatches (default 2): "
+    ).strip()
+
+    try:
+        max_mismatches = (
+            int(max_mismatches_input)
+            if max_mismatches_input
+            else 2
+        )
+
+        if max_mismatches < 0:
+            raise ValueError
+
+    except ValueError:
+        print(
+            "Invalid mismatch count. "
+            "Enter a non-negative integer."
+        )
+        return
+
+    start_time = time.perf_counter()
+
+    try:
+        results = find_pam_aware_off_targets(
+            sequences,
+            guide_sequence,
+            max_mismatches=max_mismatches,
+        )
+    except ValueError as error:
+        print(f"\nInput error: {error}")
+        return
+
+    elapsed_time = (
+        time.perf_counter() - start_time
+    ) * 1000
+
+    print("\n========== PAM-AWARE RESULTS ==========")
+
+    if not results:
+        print("No potential off-target sites found.")
+
+    for result in results:
+
+        print(f"\nGene ID: {result['gene_id']}")
+        print(f"Strand: {result['strand']}")
+        print(f"Target: {result['target']}")
+        print(f"PAM: {result['pam']}")
+
+        print(
+            f"Protospacer position: "
+            f"{result['protospacer_start']}-"
+            f"{result['protospacer_end']}"
+        )
+
+        print(
+            f"PAM position: "
+            f"{result['pam_start']}-"
+            f"{result['pam_end']}"
+        )
+
+        print(f"Mismatches: {result['mismatches']}")
+
+        print(
+            f"Similarity score: "
+            f"{result['similarity_score']}"
+        )
+
+        print(
+            f"Biological risk: "
+            f"{result['risk']}"
+        )
+
+    print("\n========== ANALYSIS SUMMARY ==========")
+    print("Genes analyzed:", len(sequences))
+    print("Potential sites:", len(results))
+    print(f"Execution time: {elapsed_time:.4f} ms")
+
+    print(
+        "\nNote: Risk labels are project-defined "
+        "computational heuristics, not clinical predictions."
+    )
+
+
 def main():
 
     print("\n======================================")
@@ -210,7 +301,11 @@ def main():
 
     print("\nLoading genomic sequences...")
 
-    sequences = parse_fasta(str(FASTA_FILE))
+    try:
+        sequences = parse_fasta(str(FASTA_FILE))
+    except (ValueError, OSError) as error:
+        print(f"FASTA loading error: {error}")
+        return
 
     print("Sequences loaded:", len(sequences))
 
@@ -220,6 +315,7 @@ def main():
     print("3. NVIDIA CUDA GPU")
     print("4. Dask Parallel")
     print("5. Compare All Available Engines")
+    print("6. PAM-Aware CRISPR Off-Target Analysis")
     print("0. Exit")
 
     choice = input("\nSelect an option: ").strip()
@@ -228,12 +324,16 @@ def main():
         print("GeneWeaver closed.")
         return
 
+    if choice == "6":
+        run_pam_aware_analysis(sequences)
+        return
+
     if choice == "5":
         compare_engines(sequences)
         return
 
     if choice not in ENGINES:
-        print("Invalid selection. Please choose 0-5.")
+        print("Invalid selection. Please choose 0-6.")
         return
 
     engine_name, function = ENGINES[choice]
