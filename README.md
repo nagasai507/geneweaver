@@ -1,110 +1,115 @@
-@'
+# GeneWeaver
 
-\# GeneWeaver
+### GPU-Accelerated CRISPR Alignment Engine
 
-\### GPU-Accelerated CRISPR Alignment Engine
+GeneWeaver is a Python-based bioinformatics project designed to identify potential DNA sequence matches using computational alignment techniques. It includes PAM-aware CRISPR analysis and biological off-target scoring.
 
+## Project Domain
 
+- Bioinformatics
+- High-Performance Computing
+- Genomic Sequence Analysis
 
-GeneWeaver is a Python-based bioinformatics project designed to
-
-identify potential DNA sequence matches using computational
-
-alignment techniques, with a planned GPU acceleration architecture.
-
-
-
-\## Project Domain
-
-\- Bioinformatics
-
-\- High-Performance Computing
-
-\- Genomic Sequence Analysis
-
-
-
-\## Technology Stack
-
-
+## Technology Stack
 
 | Technology | Purpose |
-
 |---|---|
-
-| Python 3.11 | Core development |
-
-| BioPython | FASTA parsing |
-
+| Python | Core development |
+| BioPython | FASTA sequence parsing |
 | NumPy | Numerical computing |
-
 | Pandas | Data processing |
-
 | Pytest | Automated testing |
+| Numba CUDA | GPU acceleration |
+| Dask | Distributed computing |
 
-| Numba CUDA | Planned GPU acceleration |
+## Current Features
 
-| Dask | Planned distributed computing |
+- FASTA genomic sequence parsing
+- DNA sequence extraction and processing
+- CPU-based sequence alignment
+- Hamming distance mismatch detection
+- PAM recognition on both DNA strands
+- IUPAC nucleotide pattern support
+- PAM-aware off-target detection
+- RNA guide sequence support
+- Position-weighted biological similarity scoring
+- Biological risk classification
+- CPU, Numba, CUDA and Dask engine support
+- Performance benchmarking
+- Automated unit testing
 
+## Biological Processing
 
+### PAM Recognition
 
-\## Current Features
+- Support for all standard IUPAC nucleotide ambiguity codes (A, T, G, C, R, Y, S, W, K, M, B, D, H, V, N)
 
+The biological PAM module (`src/biological/pam.py`) identifies PAM-compatible DNA sites.
 
+Features include:
 
-\- FASTA genomic sequence parsing
+- Default PAM pattern: NGG
+- Support for IUPAC nucleotide codes
+- PAM detection on forward and reverse DNA strands
+- Reverse-complement sequence handling
+- Zero-based, end-exclusive genomic coordinates
+- Configurable protospacer length
+- Guide sequence filtering based on maximum allowed mismatches
+- RNA guide support by converting U to T
 
-\- DNA sequence extraction and processing
+### Biological Off-Target Scoring
 
-\- CPU-based sliding-window alignment
+- Scoring is available only for canonical 20-base DNA guide and protospacer sequences.
+- Non-canonical or unavailable scoring results are classified as UNKNOWN.
 
-\- Hamming distance mismatch detection
+The scoring module (`src/biological/scoring.py`) calculates a position-weighted similarity score between a guide sequence and a target protospacer.
 
-\- Configurable mismatch threshold
+The score ranges from 0 to 100.
 
-\- Basic match classification
+The default scoring method applies increasing mismatch penalties towards the PAM-proximal end of the guide sequence.
 
-\- CPU performance benchmarking
+- Matches contribute to a higher similarity score.
+- Mismatches near the PAM-proximal end receive higher penalties.
+- The default scoring weights increase from 1.0 to 2.0 across the 20-base sequence.
+- Custom position weights can also be provided.
 
-\- Automated unit testing
+This is an initial MIT-inspired scoring approach. It is not an official MIT or CFD scoring implementation.
 
+### Biological Risk Classification
 
+Potential off-target matches are classified using their similarity scores.
 
-\## Project Structure
+| Similarity Score | Risk Classification |
+|---|---|
+| 95 to 100 | HIGH |
+| 90 to below 95 | MEDIUM |
+| Below 90 | LOW |
+| Score unavailable | UNKNOWN |
 
+The default thresholds are configurable project heuristics. They are not clinically validated biological risk thresholds.
 
+## Project Structure
 
 ```text
-
 GeneWeaver/
-
-├── data/
-
-│   └── sample.fasta
-
-├── src/
-
-│   ├── genomics/
-
-│   │   └── fasta\_parser.py
-
-│   ├── alignment/
-
-│   │   └── cpu\_baseline.py
-
-│   └── dashboard/
-
-├── benchmarks/
-
-│   └── benchmark.py
-
-├── tests/
-
-│   └── test\_alignment.py
-
-├── reports/
-
-├── main.py
-
-└── requirements.txt
-
+|-- data/
+|   `-- sample.fasta
+|-- src/
+|   |-- alignment/
+|   |-- biological/
+|   |   |-- pam.py
+|   |   `-- scoring.py
+|   `-- genomics/
+|       `-- fasta_parser.py
+|-- benchmarks/
+|   `-- benchmark.py
+|-- tests/
+|   |-- test_pam.py
+|   |-- test_pam_aware.py
+|   |-- test_scoring.py
+|   |-- test_fasta_parser.py
+|   |-- test_genomic_guide_sequences.py
+|   `-- test_main_pam_workflow.py
+|-- main.py
+|-- README.md
+`-- requirements.txt
