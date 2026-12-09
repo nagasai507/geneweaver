@@ -1,3 +1,4 @@
+from pathlib import Path
 from src.genomics.fasta_parser import parse_fasta
 from src.alignment.pam_aware import find_pam_aware_off_targets
 
@@ -59,3 +60,32 @@ def test_guide_search_excludes_genes_without_matching_sites(tmp_path):
     )
 
     assert results == []
+
+
+def test_sample_fasta_with_different_guide_sequences():
+    fasta_file = Path(__file__).resolve().parents[1] / "data" / "sample.fasta"
+    sequences = parse_fasta(fasta_file)
+
+    exact_guide = "ATGCGTACGTAGCTAGCTAG"
+    altered_guide = "ATGCGTACGTAGCTAGCTAC"
+    different_guide = "GCTAGCTAGCATCGATCGAT"
+
+    exact_results = find_pam_aware_off_targets(
+        sequences, exact_guide, max_mismatches=3
+    )
+    altered_results = find_pam_aware_off_targets(
+        sequences, altered_guide, max_mismatches=3
+    )
+    different_results = find_pam_aware_off_targets(
+        sequences, different_guide, max_mismatches=3
+    )
+
+    assert len(exact_results) == 1
+    assert exact_results[0]["gene_id"] == "Gene_004"
+    assert exact_results[0]["risk"] == "HIGH"
+
+    assert len(altered_results) == 1
+    assert altered_results[0]["mismatches"] == 1
+    assert altered_results[0]["risk"] == "MEDIUM"
+
+    assert different_results == []

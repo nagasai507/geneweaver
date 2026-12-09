@@ -25,6 +25,8 @@ def test_forward_strand_exact_match():
     assert results[0]["protospacer_end"] == 20
     assert results[0]["pam_start"] == 20
     assert results[0]["pam_end"] == 23
+    assert results[0]["similarity_score"] == 100.0
+    assert results[0]["risk"] == "HIGH"
 
 
 def test_reverse_strand_exact_match():
