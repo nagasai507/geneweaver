@@ -5,3 +5,4 @@ pytest
 numba
 dask[distributed]
 numba-cuda[cu13]
+streamlit

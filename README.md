@@ -18,6 +18,7 @@ GeneWeaver is a Python-based bioinformatics project designed to identify potenti
 | BioPython | FASTA sequence parsing |
 | NumPy | Numerical computing |
 | Pandas | Data processing |
+| Streamlit | Web-based dashboard |
 | Pytest | Automated testing |
 | Numba CUDA | GPU acceleration |
 | Dask | Distributed computing |
@@ -110,6 +111,31 @@ GeneWeaver/
 |   |-- test_fasta_parser.py
 |   |-- test_genomic_guide_sequences.py
 |   `-- test_main_pam_workflow.py
+|-- app.py
 |-- main.py
 |-- README.md
 `-- requirements.txt
+
+## Streamlit Web Dashboard
+
+GeneWeaver includes a web-based dashboard built using Streamlit.
+
+### Dashboard Features
+
+- Upload genomic FASTA files.
+- Enter a 20-base guide RNA sequence.
+- Configure maximum mismatches.
+- Configure PAM patterns.
+- Run PAM-aware off-target analysis.
+- View the number of genes analyzed and potential off-targets.
+- Display biological risk classifications.
+- View detailed off-target results in a table.
+- Visualize risk distribution using a bar chart.
+- Download analysis results as a CSV file.
+
+### Installation
+
+Install the required dependencies:
+
+```bash
+pip install -r requirements.txt
