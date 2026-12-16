@@ -139,3 +139,20 @@ Install the required dependencies:
 
 ```bash
 pip install -r requirements.txt
+```
+
+### Run the Dashboard
+
+Start the application using: python -m streamlit run app.py.
+
+Open the local URL displayed in the terminal.
+
+### Run Automated Tests
+
+Run: python -m pytest -q.
+
+### Project Limitations
+
+- CUDA requires a compatible NVIDIA GPU and CUDA environment.
+- CUDA tests may be skipped when a compatible GPU is unavailable.
+- Biological scoring and risk classifications are experimental project heuristics, not clinically validated.

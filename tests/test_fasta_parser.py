@@ -59,3 +59,18 @@ def test_empty_fasta_file_raises_error(tmp_path):
 
     with pytest.raises(ValueError, match="contains no sequences"):
         parse_fasta(fasta_file)
+
+
+def test_missing_fasta_file_raises_error(tmp_path):
+    fasta_file = tmp_path / "missing.fasta"
+
+    with pytest.raises(FileNotFoundError):
+        parse_fasta(fasta_file)
+
+
+def test_malformed_fasta_file_raises_error(tmp_path):
+    fasta_file = tmp_path / "malformed.fasta"
+    fasta_file.write_text("This is not a FASTA file")
+
+    with pytest.raises(ValueError):
+        parse_fasta(fasta_file)
